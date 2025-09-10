@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Untukmu, Wawa — Full Power 💥🌹</title>
+  <!-- Library untuk animasi + confetti -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    /* ===== Reset & layout ===== */
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;padding:0}
+    body{
+      font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+      color:#fff; text-align:center; overflow:hidden;
+      background: url('bg1.jpg') no-repeat center center/cover;
+      transition: background 1s ease-in-out;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;
+    }
+
+    /* ===== Card ===== */
+    .card{
+      background:rgba(0,0,0,0.35);
+      padding:22px 28px;border-radius:18px;backdrop-filter:blur(6px);
+      box-shadow:0 10px 30px rgba(0,0,0,0.45);max-width:920px;width:100%;
+    }
+
+    h1{font-size:2.4rem;margin:0 0 6px;letter-spacing:0.4px;text-shadow:0 8px 24px rgba(0,0,0,0.6)}
+    p{margin:0 0 14px;opacity:0.95}
+
+    .controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+    .btn{padding:12px 22px;border-radius:999px;border:0;cursor:pointer;font-weight:600;font-size:1rem}
+    .btn-yes{background:linear-gradient(90deg,#ff6a9f,#ff2d55);color:#fff}
+    .btn-no{background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.08)}
+
+    /* big message */
+    #big-msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:40;opacity:0}
+    #big-msg h2{font-size:3rem;background:linear-gradient(90deg,#fff,#ffd1e0);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 6px 24px rgba(0,0,0,0.5)}
+
+    /* petal and star elements */
+    .petal{position:fixed;top:-60px;font-size:22px;pointer-events:none;z-index:30}
+    .starEl{position:fixed;top:-30px;width:3px;height:30px;background:linear-gradient(180deg,#fff,rgba(255,255,255,0));opacity:0.9;pointer-events:none;z-index:20}
+
+    /* responsive tweaks */
+    @media (max-width:900px){h1{font-size:1.8rem} #big-msg h2{font-size:2rem}}
+    @media (max-width:480px){.card{padding:16px} .btn{padding:10px 16px;font-size:0.95rem} h1{font-size:1.4rem}}
+
+    /* small footer share */
+    .footer{position:fixed;left:12px;bottom:12px;font-size:13px;opacity:0.9}
+    .share{background:rgba(255,255,255,0.06);padding:8px 10px;border-radius:8px;color:#fff;text-decoration:none}
+
+  </style>
+</head>
+<body>
+  <!-- Canvas z-index low untuk efek bintang (JS membuat elemen) -->
+
+  <div class="card" id="card">
+    <h1>Untukmu, Wawa 🌹</h1>
+    <p>Sentuh, Lihat & dengarkan lalu jawab dengan jujur yah</p>
+
+    <div class="controls">
+      <button class="btn btn-yes" id="btnYes">YA 💖</button>
+      <button class="btn btn-no" id="btnNo">TIDAK 😅</button>
+      <button class="btn" id="btnPlay">▶️ Putar Musik</button>
+    </div>
+
+    <p style="margin-top:12px;font-size:0.95rem;opacity:0.85">Aloo bubub ini aku serius yah, bukan main main.</p>
+  </div>
+
+  <div id="big-msg"><h2 id="bigText"></h2></div>
+
+  <!-- Audio: musik + efek ledakan hati -->
+  <audio id="loveSong" src="WAWA.mp3" preload="auto"></audio>
+  <audio id="boomSfx" src="explosion.mp3" preload="auto"></audio>
+
+  <!-- share link kecil -->
+  <div class="footer">Share: <a id="waShare" class="share" href="#">WhatsApp</a></div>
+
+  <script>
+  // ===== Init elements =====
+  const loveSong = document.getElementById('loveSong');
+  const boomSfx = document.getElementById('boomSfx');
+  const btnYes = document.getElementById('btnYes');
+  const btnNo = document.getElementById('btnNo');
+  const btnPlay = document.getElementById('btnPlay');
+  const bigMsg = document.getElementById('big-msg');
+  const bigText = document.getElementById('bigText');
+  const waShare = document.getElementById('waShare');
+
+  // setup share
+  waShare.addEventListener('click',(e)=>{
+    e.preventDefault();
+    const text = encodeURIComponent('Wawa sayang, buka link ini ya: ' + location.href);
+    window.open('https://wa.me/?text=' + text,'_blank');
+  });
+
+  // tombol play manual (untuk mobile)
+  btnPlay.addEventListener('click', ()=>{
+    loveSong.play().catch(()=>{});
+  });
+
+  // ketika hover tombol NO -> kabur
+  btnNo.addEventListener('mouseenter', ()=>{
+    gsap.to(btnNo,{x: (Math.random()*260 - 130), y:(Math.random()*140 - 70), duration:0.35});
+  });
+
+  // helper: spawn element with animation then remove
+  function spawnEl(inner, cls, style={}){
+    const el = document.createElement('div'); el.className = cls; el.innerHTML = inner;
+    for(const k in style) el.style[k] = style[k];
+    document.body.appendChild(el);
+    return el;
+  }
+
+  // star rain
+  function starRain(){
+    const star = spawnEl('', 'starEl', {left: Math.random()*100 + 'vw', opacity: 0.6});
+    star.style.width = (2 + Math.random()*3) + 'px';
+    star.style.height = (20 + Math.random()*60) + 'px';
+    gsap.to(star,{y: window.innerHeight + 200, rotation: Math.random()*360, duration: 1 + Math.random()*1.5, ease: 'power1.in', onComplete: ()=>star.remove()});
+  }
+  const starInterval = setInterval(starRain, 220);
+
+  // petal (rose) rain
+  function roseRain(count=1){
+    for(let i=0;i<count;i++){
+      const size = 18 + Math.random()*36;
+      const r = spawnEl('🌹','petal',{left: Math.random()*100 + 'vw', fontSize: size+'px', opacity: 0.95});
+      gsap.to(r,{y: window.innerHeight + 120, rotation: (Math.random()*720 - 360), duration: 3 + Math.random()*4, ease:'power1.in', onComplete: ()=>r.remove()});
+    }
+  }
+
+  // hearts floating after YES
+  function heartsFloat(){
+    let i=0; const hInt = setInterval(()=>{
+      const s = 16 + Math.random()*36;
+      const d = spawnEl('❤️','petal',{left: (10 + Math.random()*80) + 'vw', fontSize: s+'px', opacity:1});
+      gsap.to(d,{y:-window.innerHeight-100, duration:3 + Math.random()*3, ease:'power1.in', onComplete: ()=>d.remove()});
+      if(++i>30) clearInterval(hInt);
+    },120);
+  }
+
+  // big explosion effect on YES
+  btnYes.addEventListener('click', ()=>{
+    // try play song + sfx
+    loveSong.play().catch(()=>{});
+    boomSfx.currentTime = 0; boomSfx.play().catch(()=>{});
+
+    // change bg to second image
+    document.body.style.background = "url('bg2.jpg') no-repeat center center/cover";
+
+    // confetti blast
+    confetti({particleCount:250, spread:220, origin:{y:0.6}});
+
+    // big message
+    bigText.textContent =                                   'MAU JADI PACARKU, WAWA? ❤️';
+    // Ubah teks jadi merah berkilau
+    bigText.style.color = 'red';
+    bigText.style.textShadow = '0 0 5px #ff0000, 0 0 10px #ff3333, 0 0 20px #ff6666';
+    gsap.fromTo(bigMsg,{opacity:0,scale:0.7},{opacity:1,scale:1,duration:0.9,ease:'back.out(1.7)'});
+
+    // hearts + roses + stars
+    heartsFloat();
+    roseRain(35);
+    // quick star shower
+    for(let i=0;i<40;i++) setTimeout(starRain, i*60);
+
+    // subtle camera shake
+    gsap.fromTo('#card',{y:0},{y:6,duration:0.08,repeat:6,yoyo:true,ease:'power1.inOut'});
+
+    // reveal secret toast
+    setTimeout(()=>{
+      const s = spawnEl('<div style="background:rgba(0,0,0,0.6);padding:12px 18px;border-radius:12px;">Aku serius, Wawa. Maukah kita jalani hubungan ini? 💍</div>','', {left:'50%', transform:'translateX(-50%)', top:'14vh', position:'fixed', zIndex:45});
+      gsap.fromTo(s,{y:-10,opacity:0},{y:0,opacity:1,duration:0.7});
+      setTimeout(()=>{ gsap.to(s,{opacity:0,duration:0.7,onComplete:()=>s.remove()}); },5000);
+    },4200);
+  });
+
+  // small UX: focus card animation on load
+  gsap.from('.card',{y:40,opacity:0,duration:1,ease:'power3.out'});
+
+  // mobile: ensure at least star generator adjusts to resize
+  window.addEventListener('resize', ()=>{
+    // nothing critical, but safe-guard
+  });
+
+  </script>
+</body>
+</html>
